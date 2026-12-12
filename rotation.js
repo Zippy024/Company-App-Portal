@@ -1,4 +1,4 @@
-const endpoint = ''; // Set to the deployed Apps Script /exec URL before merging.
+const endpoint = 'https://script.google.com/macros/s/AKfycbwbRETAG-e4TTf6KbXJbCdOSBLyYpqusEhyxbVdjEE1hw4AeHoPxE4d01pG5b6KtQCDAg/exec';
 async function round(open = false) {
   if (!endpoint) throw Error('Missing deployment');
   const response = await fetch(endpoint, {
