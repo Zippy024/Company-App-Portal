@@ -59,7 +59,7 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
     <footer class="notice"><span class="info" aria-hidden="true">ⓘ</span><strong>Notice:</strong><span>Please use your company account and follow each program's policy.</span><span class="updated">Company Application Portal</span></footer>
   </section>
 </main>
-<script src="rounds.js"></script>
+
 <script src="rotation.js"></script>
 <script>
 /* ==========================================================
@@ -102,9 +102,41 @@ function openApp(app){
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 const toggle = document.getElementById('toggle');
-const ready = !!window.examRounds?.r0;
-const { current } = getRounds(window.examRounds || {});
-const selected = current.map((set,i) => 'Kanji Level '+(i+1)+' Q'+set);
+let activeSet;
+let version = 0;
+async function preview(){
+  const request = ++version;
+  try {
+    const data = await round();
+    if (request !== version) return;
+    activeSet = data.set;
+    render();
+  } catch {
+    if(request === version) feedback.textContent = 'Cannot load Kanji. Please reload.';
+  }
+}
+async function openKanji(app, archive){
+  const tab = window.open('about:blank','_blank');
+  if (!tab) {
+    feedback.textContent = 'Allow pop-ups to open Kanji tests.';
+    return;
+  }
+  tab.opener = null;
+  tab.document.body.textContent = 'Checking today’s Kanji set…';
+  try {
+    const data = await round(true);
+    version++;
+    activeSet = data.set;
+    const target = archive ? app : APPS.find(item => item.name === app.name.replace(/Q[123]$/, 'Q'+activeSet));
+    const url = validUrl(target.url);
+    if (!url) throw Error();
+    tab.location.replace(url);
+    render();
+  } catch {
+    tab.close();
+    feedback.textContent = 'Could not confirm today’s set. Please try again.';
+  }
+}
 let showAll = false;
 toggle.onclick = () => {
   showAll = !showAll;
@@ -118,8 +150,8 @@ function render(){
   let count=0;
   document.getElementById('view').textContent = showAll ? 'All Tests' : 'Current Tests';
   toggle.textContent = showAll ? 'Current Tests' : 'All Tests';
-  if (!ready && !showAll) feedback.textContent = 'Could not load current Kanji sets. Reload or view All Tests.';
-  const visible = APPS.filter(app => showAll || !app.name.startsWith('Kanji Level ') || (ready && selected.includes(app.name)));
+  if (!activeSet && !showAll) feedback.textContent = 'Loading Kanji…';
+  const visible = APPS.filter(app => showAll || !app.name.startsWith('Kanji Level ') || app.name.endsWith(' Q'+activeSet));
   visible.forEach((app,i)=>{
     if(!`${app.name} ${app.description||''}`.toLowerCase().includes(term))return;
     count++;
@@ -131,7 +163,17 @@ function render(){
     details.append(title,description);
     const button=document.createElement('a');button.className='open';button.href=validUrl(app.url)||'#';button.target='_blank';button.rel='noopener noreferrer';button.setAttribute('aria-label',`Open ${app.name} in a new tab`);
     button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M19 13v6H5V5h6"/></svg><span>Open</span>';
-    button.addEventListener('click',(event)=>{if(!validUrl(app.url)){event.preventDefault();openApp(app);}else{feedback.textContent='';}});
+    if (app.name.startsWith('Kanji Level ')) {
+      const archive = showAll;
+      button.removeAttribute('href');
+      button.setAttribute('role','button');
+      button.tabIndex = 0;
+      button.style.cursor = 'pointer';
+      button.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); button.click(); }
+      };
+      button.onclick = () => openKanji(app, archive);
+    } else button.addEventListener('click',(event)=>{if(!validUrl(app.url)){event.preventDefault();openApp(app);}else{feedback.textContent='';}});
     row.append(number,details,button);list.append(row);
   });
   if(count===0){const none=document.createElement('div');none.className='empty';none.textContent='No matching applications found.';list.append(none);}
@@ -139,6 +181,9 @@ function render(){
 }
 search.addEventListener('input',render);
 render();
+preview();
+window.addEventListener('pageshow', e => { if(e.persisted) preview(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) preview(); });
 </script>
 </body>
 </html>

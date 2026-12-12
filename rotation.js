@@ -1,14 +1,11 @@
-// Each committed round advances the selected levels once.
-function getRounds(records) {
-  const current = [1, 1, 1];
-  const history = [];
-  for (const key of Object.keys(records).sort()) {
-    const { advance, date } = records[key];
-    if (!['all', 1, 2, 3].includes(advance)) continue;
-    current.forEach((set, i) => {
-      if (advance === 'all' || advance === i + 1) current[i] = set % 3 + 1;
-    });
-    history.unshift({ date, sets: [...current] });
-  }
-  return { current, history };
+const endpoint = ''; // Set to the deployed Apps Script /exec URL before merging.
+async function round(open = false) {
+  if (!endpoint) throw Error('Missing deployment');
+  const response = await fetch(endpoint, {
+    credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(20000),
+    ...(open ? {method:'POST', body:'kanji-open'} : {})
+  });
+  const data = await response.json();
+  if (!response.ok || ![1,2,3].includes(data.set)) throw Error('Invalid round');
+  return data;
 }
