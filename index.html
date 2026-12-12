@@ -36,6 +36,10 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
 .empty{padding:35px 15px;text-align:center;color:#61718b}.notice{flex:none;display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 18px;background:#f0f6ff;border-radius:13px;color:#233d6f;font-size:13px}.notice strong{color:#123a85}.notice .info{font-size:21px;font-weight:bold;color:#125fb4}.updated{margin-left:auto;white-space:nowrap;color:#486283}
 .feedback{color:#a94327;font-size:13px;min-height:0;line-height:1.35}.feedback:not(:empty){margin-top:8px}
 @media(max-width:700px){body{padding:0}.portal{height:100dvh;min-height:0;border-radius:0}.header{padding:23px}.content{padding:18px}.toolbar{align-items:stretch;flex-direction:column;gap:13px}h1{font-size:26px}h2{font-size:20px}.heading p{font-size:14px}.search{width:100%}.entry{gap:10px;padding:12px;min-height:74px}.num{min-width:42px;height:40px;font-size:16px}.entry-copy{padding-left:11px}.entry-title{font-size:14px}.entry-description{font-size:12px}.open{min-width:70px;font-size:13px;min-height:39px;gap:5px}.open svg{display:none}.notice{font-size:11px}.updated{display:none}}
+#toggle{background:var(--pale);border:1px solid var(--line);border-radius:10px;color:var(--navy);font:600 15px "Segoe UI",sans-serif;padding:10px 16px;cursor:pointer;white-space:nowrap}
+#toggle:hover{background:#deeeff}
+.toolbar h2{flex:1}
+@media(max-width:700px){.toolbar{display:grid;grid-template-columns:1fr auto}.search{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -46,7 +50,8 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
     <div><h1>Application Portal</h1><p>Company Applications – Click to open</p></div></div>
   </header>
   <section class="content" aria-label="Applications">
-    <div class="toolbar"><h2><span class="stacked" aria-hidden="true">▱</span> Application List</h2>
+    <div class="toolbar"><h2><span class="stacked" aria-hidden="true">▱</span> <span id="view">Current Tests</span></h2>
+      <button id="toggle" type="button">All Tests</button>
       <label class="search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Search application..." aria-label="Search application" autocomplete="off" /></label>
     </div>
     <div class="list-window" id="scrollArea"><div class="list" id="appList"></div></div>
@@ -54,6 +59,8 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
     <footer class="notice"><span class="info" aria-hidden="true">ⓘ</span><strong>Notice:</strong><span>Please use your company account and follow each program's policy.</span><span class="updated">Company Application Portal</span></footer>
   </section>
 </main>
+<script src="rounds.js"></script>
+<script src="rotation.js"></script>
 <script>
 /* ==========================================================
   EDIT LINKS HERE ONLY. Add a new object for every new app.
@@ -94,12 +101,26 @@ function openApp(app){
   // Called directly from the Open button click; leaves Portal tab unchanged.
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+const toggle = document.getElementById('toggle');
+const ready = !!window.examRounds?.r0;
+const { current } = getRounds(window.examRounds || {});
+const selected = current.map((set,i) => 'Kanji Level '+(i+1)+' Q'+set);
+let showAll = false;
+toggle.onclick = () => {
+  showAll = !showAll;
+  search.value = '';
+  render();
+};
 function render(){
   feedback.textContent='';
   const term=search.value.trim().toLowerCase();
   list.replaceChildren();
   let count=0;
-  APPS.forEach((app,i)=>{
+  document.getElementById('view').textContent = showAll ? 'All Tests' : 'Current Tests';
+  toggle.textContent = showAll ? 'Current Tests' : 'All Tests';
+  if (!ready && !showAll) feedback.textContent = 'Could not load current Kanji sets. Reload or view All Tests.';
+  const visible = APPS.filter(app => showAll || !app.name.startsWith('Kanji Level ') || (ready && selected.includes(app.name)));
+  visible.forEach((app,i)=>{
     if(!`${app.name} ${app.description||''}`.toLowerCase().includes(term))return;
     count++;
     const row=document.createElement('article');row.className='entry';

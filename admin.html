@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanji rotation · HR</title>
+<style>
+body{font:16px/1.6 system-ui;color:#10295b;background:#eef6ff;margin:5vh auto;padding:0 4%;max-width:720px}
+main{background:white;border-radius:18px;padding:5%}
+table{width:100%;border-collapse:collapse;text-align:center;margin-bottom:20px}
+td,th{padding:10px 2px;border-bottom:1px solid #dce7f6}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;background:#0866b6;color:white;padding:8px 14px;cursor:pointer}
+button:hover{background:#103974}
+a{color:#0866b6}h1{margin:10px 0}
+</style>
+<main>
+<a href="./">← Portal</a>
+<h1>Kanji rotation</h1>
+<p>Choose a level or rotate all three. In GitHub, commit the prepared file to main once. Wait for Pages to publish, then refresh here before rotating again. Requires repository write access.</p>
+<section id="controls">Loading current sets…</section>
+<h2>Exam history</h2>
+<table><thead><tr><th>Local time</th><th>Level 1</th><th>Level 2</th><th>Level 3</th></tr></thead><tbody id="log"></tbody></table>
+</main>
+<script src="rounds.js"></script>
+<script src="rotation.js"></script>
+<script>
+const controls = document.getElementById('controls');
+function action(label, level) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.onclick = () => {
+    const now = new Date();
+    const url = new URL('https://github.com/Zippy024/Company-App-Portal/new/main');
+    url.searchParams.set('filename', '_data/rounds/r'+now.getTime()+'.yml');
+    url.searchParams.set('value', 'advance: '+level+'\ndate: "'+now.toISOString()+'"\n');
+    window.open(url.href, '_blank', 'noopener,noreferrer');
+  };
+  return button;
+}
+if (!window.examRounds?.r0) {
+  controls.textContent = 'Unable to load rounds. Please reload.';
+} else {
+  const { current, history } = getRounds(window.examRounds);
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>Level</th><th>Current</th><th>Next</th><th>Rotate</th></tr></thead>';
+  current.forEach((set,i) => {
+    const row = table.insertRow();
+    for (const value of [i+1,'Q'+set,'Q'+(set%3+1)]) row.insertCell().textContent = value;
+    row.insertCell().append(action('Next',i+1));
+  });
+  controls.replaceChildren(table, action('Rotate All Levels','all'));
+  history.push({sets:[1,1,1]});
+  for (const {date, sets} of history) {
+    const row = document.getElementById('log').insertRow();
+    row.insertCell().textContent = date ? new Date(date).toLocaleString() : 'Initial';
+    sets.forEach(set => row.insertCell().textContent = 'Q'+set);
+  }
+}
+</script>
+</html>
