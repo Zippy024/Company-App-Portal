@@ -40,6 +40,19 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
 #toggle:hover{background:#deeeff}
 .toolbar h2{flex:1}
 @media(max-width:700px){.toolbar{display:grid;grid-template-columns:1fr auto}.search{grid-column:1/-1}}
+#guide{margin:auto;width:min(496px,94vw);padding:clamp(16px,4vw,32px);border:0;border-radius:22px;color:var(--ink);box-shadow:0 26px 70px #00143155;font:16px Arial,"Noto Sans Myanmar",sans-serif}
+#guide::backdrop{background:#071e41a1;backdrop-filter:blur(2px)}
+#guide header,#guide form{display:flex;align-items:center;gap:12px}
+#guide small{color:#0968bc;letter-spacing:1.4px;font-weight:bold}
+#guide h3{margin:6px 0 0;font-size:21px}
+#guide svg{padding:12px;background:#e7f3ff;color:#076ac5;border-radius:15px;flex:none}
+#guide article{margin:22px 0;padding:16px;background:#f3f8ff;border:1px solid var(--line);border-radius:14px;line-height:2}
+#guide p{margin:6px 0}
+#guide strong{color:#075faf}
+#guide button{cursor:pointer;background:white;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:0 16px;height:46px;font-weight:bold}
+#guide .dismiss{margin-left:auto;border:0;font:26px Arial;color:var(--muted);padding:0 8px}
+#guide a{flex:1;min-width:0;text-align:center;padding:8px;min-height:46px}
+@media(max-width:380px){#guide form{flex-direction:column-reverse;align-items:stretch}#guide svg{display:none}}
 </style>
 </head>
 <body>
@@ -59,6 +72,21 @@ h2{margin:0;font-size:24px;display:flex;align-items:center;gap:13px}
     <footer class="notice"><span class="info" aria-hidden="true">ⓘ</span><strong>Notice:</strong><span>Please use your company account and follow each program's policy.</span><span class="updated">Company Application Portal</span></footer>
   </section>
 </main>
+<dialog id="guide" aria-labelledby="guideTitle" aria-describedby="guideText">
+  <header>
+    <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>
+    <div id="guideTitle"><small>TOFAS OFFICIAL</small><h3 lang="my">Login ID ထည့်နည်း</h3></div>
+    <button class="dismiss" form="guideActions" aria-label="Close">×</button>
+  </header>
+  <article lang="my" id="guideText">
+    <p><b>iidaT</b> နောက်မှာ မိမိဝန်ထမ်း ID နံပါတ်ကို နေရာလွတ်မခြားဘဲ ရိုက်ထည့်ပါ။</p>
+    ဥပမာ　12345　→　<strong>iidaT12345</strong>
+  </article>
+  <form method="dialog" id="guideActions">
+    <button>Cancel</button>
+    <a class="open" target="_blank" rel="noopener noreferrer">Open Tofas Official ↗</a>
+  </form>
+</dialog>
 
 <script src="rotation.js?v=2"></script>
 <script>
@@ -84,6 +112,9 @@ const APPS = [
   { name:'Kanji Level 3 Q3', description:'Kanji Level 3 · Question 3', url:'https://forms.cloud.microsoft/r/A20aUz5YgE' }
 ];
 
+const guide = document.getElementById('guide');
+const continueLink = guide.querySelector('a');
+continueLink.onclick = () => guide.close();
 const list = document.getElementById('appList');
 const search = document.getElementById('search');
 const scrollArea = document.getElementById('scrollArea');
@@ -164,6 +195,21 @@ function render(){
     details.append(title,description);
     const button=document.createElement('a');button.className='open';button.href=validUrl(app.url)||'#';button.target='_blank';button.rel='noopener noreferrer';button.setAttribute('aria-label',`Open ${app.name} in a new tab`);
     button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M19 13v6H5V5h6"/></svg><span>Open</span>';
+    if (app.name === 'Tofas Official') {
+      const trigger = document.createElement('button');
+      trigger.className = 'open';
+      trigger.innerHTML = button.innerHTML;
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.setAttribute('aria-label','Open Tofas Official login guide');
+      trigger.onclick = () => {
+        if (!validUrl(app.url)) return openApp(app);
+        continueLink.href = app.url;
+        guide.showModal();
+      };
+      row.append(number,details,trigger);
+      list.append(row);
+      return;
+    }
     if (app.name.startsWith('Kanji Level ')) {
       const archive = showAll;
       button.removeAttribute('href');
